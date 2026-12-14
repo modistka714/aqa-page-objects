@@ -3,6 +3,7 @@ package ru.netology.test;
 import com.codeborne.selenide.Configuration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import ru.netology.data.DataHelper;
 import ru.netology.page.DashboardPage;
 import ru.netology.page.LoginPage;
 import ru.netology.page.TransferPage;
@@ -11,11 +12,6 @@ import static com.codeborne.selenide.Selenide.open;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class TransferTest {
-    private static final String LOGIN = "vasya";
-    private static final String PASSWORD = "qwerty123";
-    private static final String VERIFICATION_CODE = "12345";
-    private static final String FIRST_CARD = "5559 0000 0000 0001";
-    private static final String SECOND_CARD = "5559 0000 0000 0002";
 
     @BeforeEach
     void setUp() {
@@ -25,52 +21,67 @@ class TransferTest {
 
     @Test
     void shouldTransferFromSecondToFirstCard() {
+        var authInfo = DataHelper.getAuthInfo();
+        var verificationCode = DataHelper.getVerificationCode();
+        var firstCard = DataHelper.getFirstCardInfo();
+        var secondCard = DataHelper.getSecondCardInfo();
+
         DashboardPage dashboardPage = new LoginPage()
-                .validLogin(LOGIN, PASSWORD)
-                .validVerify(VERIFICATION_CODE);
+                .validLogin(authInfo.getLogin(), authInfo.getPassword())
+                .validVerify(verificationCode.getCode());
 
-        int initialFirstBalance = dashboardPage.getCardBalanceByLastFourDigits("0001");
-        int initialSecondBalance = dashboardPage.getCardBalanceByLastFourDigits("0002");
-        int amount = 5000;
+        int initialFirstBalance = dashboardPage.getCardBalanceByLastFourDigits(firstCard.getLastFourDigits());
+        int initialSecondBalance = dashboardPage.getCardBalanceByLastFourDigits(secondCard.getLastFourDigits());
+        int amount = DataHelper.generateValidAmount(initialSecondBalance);
 
-        TransferPage transferPage = dashboardPage.selectCardToTransferByLastFourDigits("0001");
-        DashboardPage updatedDashboard = transferPage.makeValidTransfer(amount, SECOND_CARD);
+        TransferPage transferPage = dashboardPage.selectCardToTransferByLastFourDigits(firstCard.getLastFourDigits());
+        DashboardPage updatedDashboard = transferPage.makeValidTransfer(amount, secondCard.getCardNumber());
 
         int expectedFirstBalance = initialFirstBalance + amount;
         int expectedSecondBalance = initialSecondBalance - amount;
 
-        assertEquals(expectedFirstBalance, updatedDashboard.getCardBalanceByLastFourDigits("0001"));
-        assertEquals(expectedSecondBalance, updatedDashboard.getCardBalanceByLastFourDigits("0002"));
+        assertEquals(expectedFirstBalance, updatedDashboard.getCardBalanceByLastFourDigits(firstCard.getLastFourDigits()));
+        assertEquals(expectedSecondBalance, updatedDashboard.getCardBalanceByLastFourDigits(secondCard.getLastFourDigits()));
     }
 
     @Test
     void shouldTransferFromFirstToSecondCard() {
+        var authInfo = DataHelper.getAuthInfo();
+        var verificationCode = DataHelper.getVerificationCode();
+        var firstCard = DataHelper.getFirstCardInfo();
+        var secondCard = DataHelper.getSecondCardInfo();
+
         DashboardPage dashboardPage = new LoginPage()
-                .validLogin(LOGIN, PASSWORD)
-                .validVerify(VERIFICATION_CODE);
+                .validLogin(authInfo.getLogin(), authInfo.getPassword())
+                .validVerify(verificationCode.getCode());
 
-        int initialFirstBalance = dashboardPage.getCardBalanceByLastFourDigits("0001");
-        int initialSecondBalance = dashboardPage.getCardBalanceByLastFourDigits("0002");
-        int amount = 5000;
+        int initialFirstBalance = dashboardPage.getCardBalanceByLastFourDigits(firstCard.getLastFourDigits());
+        int initialSecondBalance = dashboardPage.getCardBalanceByLastFourDigits(secondCard.getLastFourDigits());
+        int amount = DataHelper.generateValidAmount(initialFirstBalance);
 
-        TransferPage transferPage = dashboardPage.selectCardToTransferByLastFourDigits("0002");
-        DashboardPage updatedDashboard = transferPage.makeValidTransfer(amount, FIRST_CARD);
+        TransferPage transferPage = dashboardPage.selectCardToTransferByLastFourDigits(secondCard.getLastFourDigits());
+        DashboardPage updatedDashboard = transferPage.makeValidTransfer(amount, firstCard.getCardNumber());
 
-        assertEquals(initialFirstBalance - amount, updatedDashboard.getCardBalanceByLastFourDigits("0001"));
-        assertEquals(initialSecondBalance + amount, updatedDashboard.getCardBalanceByLastFourDigits("0002"));
+        assertEquals(initialFirstBalance - amount, updatedDashboard.getCardBalanceByLastFourDigits(firstCard.getLastFourDigits()));
+        assertEquals(initialSecondBalance + amount, updatedDashboard.getCardBalanceByLastFourDigits(secondCard.getLastFourDigits()));
     }
 
     @Test
     void shouldShowErrorWhenTransferExceedsBalance() {
+        var authInfo = DataHelper.getAuthInfo();
+        var verificationCode = DataHelper.getVerificationCode();
+        var firstCard = DataHelper.getFirstCardInfo();
+        var secondCard = DataHelper.getSecondCardInfo();
+
         DashboardPage dashboardPage = new LoginPage()
-                .validLogin(LOGIN, PASSWORD)
-                .validVerify(VERIFICATION_CODE);
+                .validLogin(authInfo.getLogin(), authInfo.getPassword())
+                .validVerify(verificationCode.getCode());
 
-        int initialSecondBalance = dashboardPage.getCardBalanceByLastFourDigits("0002");
-        int amount = initialSecondBalance + 1000;
+        int initialSecondBalance = dashboardPage.getCardBalanceByLastFourDigits(secondCard.getLastFourDigits());
+        int amount = DataHelper.generateInvalidAmount(initialSecondBalance);
 
-        TransferPage transferPage = dashboardPage.selectCardToTransferByLastFourDigits("0001");
-        transferPage.makeTransfer(amount, SECOND_CARD);
-        transferPage.shouldShowError();
+        TransferPage transferPage = dashboardPage.selectCardToTransferByLastFourDigits(firstCard.getLastFourDigits());
+        transferPage.makeTransfer(amount, secondCard.getCardNumber());
+        transferPage.shouldShowError("Ошибка!");
     }
 }

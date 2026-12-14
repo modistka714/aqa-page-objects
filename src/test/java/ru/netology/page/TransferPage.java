@@ -2,6 +2,7 @@ package ru.netology.page;
 
 import com.codeborne.selenide.SelenideElement;
 
+import static com.codeborne.selenide.Condition.text;
 import static com.codeborne.selenide.Condition.visible;
 import static com.codeborne.selenide.Selenide.$;
 
@@ -27,8 +28,8 @@ public class TransferPage {
         transferButton.click();
     }
 
-    public void shouldShowError() {
-        errorNotification.shouldBe(visible);
+    public void shouldShowError(String expectedText) {
+        errorNotification.shouldBe(visible).shouldHave(text(expectedText));
     }
 
     public DashboardPage cancelTransfer() {

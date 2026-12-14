@@ -22,14 +22,8 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      - name: Start SUT and run tests
-        run: |
-          java -jar artifacts/app-ibank-build-for-testers.jar > sut.log 2>&1 &
-          for i in $(seq 1 30); do
-            if curl -s http://localhost:9999 >/dev/null; then
-              echo "SUT is up"
-              break
-            fi
-            sleep 1
-          done
-          ./gradlew test --no-daemon -Dselenide.headless=true
+      - name: Start SUT
+        run: java -jar artifacts/app-ibank-build-for-testers.jar &
+
+      - name: Run tests with Gradle
+        run: ./gradlew test --no-daemon -Dselenide.headless=true
