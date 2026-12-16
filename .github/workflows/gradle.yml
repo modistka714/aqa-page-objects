@@ -26,4 +26,4 @@ jobs:
         run: java -jar artifacts/app-ibank-build-for-testers.jar &
 
       - name: Run tests with Gradle
-        run: ./gradlew test --no-daemon -Dselenide.headless=true
+        run: ./gradlew test --no-daemon --info -Dselenide.headless=true

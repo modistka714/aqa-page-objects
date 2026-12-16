@@ -13,7 +13,7 @@ public class DashboardPage {
     private final SelenideElement reloadButton = $("[data-test-id=action-reload]");
 
     private final String balanceStart = "баланс: ";
-    private final String balanceFinish = " ₽";
+    private final String balanceFinish = " р.";
 
     public DashboardPage() {
         header.shouldBe(visible);
@@ -51,10 +51,8 @@ public class DashboardPage {
 
     private int extractBalance(String text) {
         int start = text.indexOf(balanceStart);
-        String afterStart = text.substring(start + balanceStart.length());
-        // Берём только первую строку (до переноса перед кнопкой "Пополнить") и оставляем только цифры и минус
-        String firstLine = afterStart.split("\\R")[0];
-        String digitsOnly = firstLine.replaceAll("[^0-9-]", "");
-        return Integer.parseInt(digitsOnly);
+        int finish = text.indexOf(balanceFinish);
+        String value = text.substring(start + balanceStart.length(), finish);
+        return Integer.parseInt(value);
     }
 }
